@@ -84,18 +84,72 @@ RUN git clone \
 WORKDIR /opt/lingua-franca
 
 ###############################################################################
-# Fix .gitmodules
-###############################################################################
 
-RUN sed -i \
-'s|git@github.com:erlingrj/reactor-chisel|https://github.com/erlingrj/reactor-chisel.git|g' \
-.gitmodules
+#Fix top-level submodule URL
 
 ###############################################################################
-# Update submodules
+
+RUN sed -i  \
+    's|git@github.com:erlingrj/reactor-chisel|https://github.com/erlingrj/reactor-chisel.git|g' \
+    .gitmodules
+    
+###############################################################################
+
+#Initialize first-level submodules
+
+###############################################################################
+
+RUN git submodule sync
+
+RUN git submodule update --init
+
+###############################################################################
+
+#Fix fpga-tidbits URL inside reactor-chisel
+
+###############################################################################
+
+RUN git -C core/src/main/resources/lib/chisel/reactor-chisel \
+  config -f .gitmodules \
+  submodule.fpga-tidbits.url \
+  https://github.com/erlingrj/fpga-tidbits.git
+
+###############################################################################
+
+#Initialize fpga-tidbits separately
+
+###############################################################################
+
+RUN git -C core/src/main/resources/lib/chisel/reactor-chisel \
+    submodule sync
+
+RUN git -C core/src/main/resources/lib/chisel/reactor-chisel \
+    submodule update --init fpga-tidbits
+
+###############################################################################
+
+#Fix nested oh-my-xilinx URL
+
+###############################################################################
+
+RUN git -C core/src/main/resources/lib/chisel/reactor-chisel/fpga-tidbits \
+    config -f .gitmodules \
+    submodule.src/main/resources/script/oh-my-xilinx.url \
+    https://github.com/maltanar/oh-my-xilinx.git
+
+###############################################################################
+
+#Synchronize all submodule URLs
+
 ###############################################################################
 
 RUN git submodule sync --recursive
+
+###############################################################################
+
+#Initialize all remaining nested submodules
+
+###############################################################################
 
 RUN git submodule update --init --recursive
 
